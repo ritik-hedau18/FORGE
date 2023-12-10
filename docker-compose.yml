@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  forge-db:
+    image: postgres:16-alpine
+    container_name: forge-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: forge_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    volumes:
+      - forge_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d forge_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  forge-backend:
+    build: ./backend
+    container_name: forge-backend
+    ports:
+      - "8084:8084"
+    environment:
+      - DB_HOST=forge-db
+      - DB_PORT=5432
+      - DB_NAME=forge_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=root
+    depends_on:
+      forge-db:
+        condition: service_healthy
+
+  forge-frontend:
+    build: ./frontend
+    container_name: forge-frontend
+    ports:
+      - "80:80"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8084/api
+    depends_on:
+      - forge-backend
+
+volumes:
+  forge_db_data:
+
+# minor tweak: update verification rules and configs
+
+# minor tweak: update verification rules and configs at 2821
